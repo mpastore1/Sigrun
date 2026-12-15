@@ -17,7 +17,7 @@ const first = (s?: string) => (s ?? '').trim().split(' ')[0]
 const STEPS: Step[] = [
   {
     field: 'deceased_name',
-    ask: () => "I'm so sorry. I'm Sigrun. I'll send messages, issue for special forms, and check with you before anything goes out. Who are we remembering?",
+    ask: () => "I'm so sorry. I'm Sigrun. I'll take the calls, forms and searching off your plate, and check with you before anything goes out. Who are we remembering?",
     placeholder: 'Their full name',
   },
   {
@@ -67,7 +67,7 @@ export default function Onboarding() {
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' })
     if (i > 0) inputRef.current?.focus({ preventScroll: true })
-  }, [i, busy])
+  }, [i, busy, error])
 
   async function create(all: Partial<Record<Field, string>>) {
     setBusy(true)
@@ -124,8 +124,13 @@ export default function Onboarding() {
             {n < i && <div className="bubble me" style={!answers[s.field] ? { opacity: .6 } : undefined}>{shown(s, answers[s.field])}</div>}
           </div>
         ))}
-        {finished && <div className="bubble them">{busy ? 'Setting things up…' : 'All set.'}</div>}
-        {error && <p className="error">{error}</p>}
+        {finished && !error && <div className="bubble them">Setting things up…</div>}
+        {finished && error && (
+          <div className="chat-alert">
+            <span>Sorry, I couldn't set up your page: {error}</span>
+            <button className="secondary small" disabled={busy} onClick={() => create(answers)}>Try again</button>
+          </div>
+        )}
       </div>
       {!finished && (
         <form className="composer" onSubmit={submit}>

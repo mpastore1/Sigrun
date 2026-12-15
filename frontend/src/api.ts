@@ -168,10 +168,15 @@ const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').re
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const token = opsToken()
-  const res = await fetch(`${API_BASE}/api${path}`, {
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Operator-Token': token } : {}), ...(init?.headers ?? {}) },
-  })
+    })
+  } catch {
+    throw new ApiError(0, "couldn't reach Sigrun's server. Check your connection, or try again in a minute.")
+  }
   if (res.status === 401 && !path.startsWith('/auth') && window.location.pathname.startsWith('/ops')) {
     opsToken(null)
     window.location.assign(`/ops/login?next=${encodeURIComponent(window.location.pathname)}`)
