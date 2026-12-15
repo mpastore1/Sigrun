@@ -182,14 +182,21 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     window.location.assign(`/ops/login?next=${encodeURIComponent(window.location.pathname)}`)
   }
   if (!res.ok) {
-    let msg = res.statusText
+    let msg = ''
+    let isJson = false
     try {
       const body = await res.json()
-      msg = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)
+      isJson = true
+      if (typeof body.detail === 'string') msg = body.detail
+      else if (body.detail) msg = JSON.stringify(body.detail)
     } catch {
       /* not json */
     }
-    throw new ApiError(res.status, msg)
+    if (!isJson && !API_BASE && import.meta.env.PROD) {
+      // The request reached the website host instead of the backend.
+      msg = "this site isn't connected to Sigrun's server yet (VITE_API_URL isn't set on the website host)."
+    }
+    throw new ApiError(res.status, msg || res.statusText || `the server answered with error ${res.status}`)
   }
   return res.status === 204 ? (undefined as T) : res.json()
 }
